@@ -1,0 +1,106 @@
+<main class="app-shell">
+	<header class="topbar">
+		<div>
+			<p class="eyebrow">People operations</p>
+			<h1>Employee directory</h1>
+			<p class="subtitle">Keep your team details accurate, searchable, and ready to use.</p>
+		</div>
+		<button class="primary-button" type="button" (click)="openCreate()">+ Add employee</button>
+	</header>
+	<section class="search-panel" aria-labelledby="search-heading">
+		<div>
+			<p class="eyebrow">Quick lookup</p>
+			<h2 id="search-heading">Find by employee ID</h2>
+		</div>
+		<form class="search-form" (submit)="$event.preventDefault(); search()">
+			<label class="sr-only" for="employee-id">Employee ID</label>
+			<input id="employee-id" [(ngModel)]="searchId" [ngModelOptions]="{standalone: true}" placeholder="e.g. 42" />
+			<button class="dark-button" type="submit">Search</button>
+			@if (searchSubmitted) { 
+				<button class="text-button" type="button" (click)="clearSearch()">Clear</button> 
+			}
+		</form>
+		@if (searchSubmitted) { 
+			<p class="search-message" [class.success]="searchResult">{{ searchResult ? 'Employee found: ' + searchResult.name : 'No employee found with that ID.' }}</p> 
+		}
+	</section>
+	@if (store.error()) { 
+		<div class="alert" role="alert">{{ store.error() }} 
+			<button type="button" (click)="store.load()">Retry</button>
+		</div> }
+	@if (store.loading()) { 
+		<div class="state">
+			<span class="loader"></span>
+			<p>Loading employee directory...</p>
+		</div> } @else if (store.employees().length === 0) { 
+		<div class="state">
+			<p class="state-icon">0</p>
+			<h2>No employees yet</h2>
+			<p>Add your first employee to begin building the directory.</p>
+		</div> 
+	} @else { 
+		<section class="directory" aria-labelledby="directory-heading">
+			<div class="section-heading"><div>
+				<p class="eyebrow">Team overview</p>
+				<h2 id="directory-heading">{{ searchSubmitted ? 'Search result' : 'All employees' }} <span>{{ visibleEmployees.length }}</span></h2>
+			</div>
+		</div>
+		@if (visibleEmployees.length > 0) { 
+			<div class="table-wrap">
+				<table>
+					<thead>
+						<tr>
+							<th>Name</th>
+							<th>Email</th>
+							<th>Mobile</th>
+							<th>Country</th>
+							<th>Location</th>
+							<th><span class="sr-only">Actions</span></th>
+						</tr>
+					</thead>
+					<tbody>@for (employee of visibleEmployees; track employee.id) { 
+						<tr>
+							<td>
+								<strong>{{ employee.name }}</strong>
+								<small>ID: {{ employee.id }}</small>
+							</td>
+							<td>{{ employee.email }}</td>
+							<td>{{ employee.mobile }}</td>
+							<td>{{ countryName(employee.country) }}</td>
+							<td>{{ employee.state }}, {{ employee.district }}</td>
+							<td class="actions">
+								<button type="button" (click)="openEdit(employee)">Edit</button>
+								<button type="button" class="danger" (click)="remove(employee)">Delete</button>
+							</td>
+						</tr> 
+					}
+				</tbody>
+			</table>
+		</div> 
+	} @else { 
+		<div class="state"><h2>No matching employee</h2><p>Try another employee ID or clear the search.</p></div>
+	 }
+	</section>
+ }
+</main>
+@if (showForm) { 
+	<div class="modal-backdrop" (click)="closeForm()">
+		<section class="modal" role="dialog" aria-modal="true" aria-labelledby="form-heading" (click)="$event.stopPropagation()">
+			<div class="modal-heading"><div>
+				<p class="eyebrow">{{ editingId ? 'Update record' : 'New record' }}</p>
+				<h2 id="form-heading">{{ editingId ? 'Edit employee' : 'Add employee' }}</h2>
+			</div>
+			<button class="close-button" type="button" (click)="closeForm()" aria-label="Close form">x</button>
+		</div>
+		<form [formGroup]="employeeForm" (ngSubmit)="submit()" novalidate>
+			<div class="form-grid">
+				@for (field of [{key:'name', label:'Full name', type:'text'}, {key:'email', label:'Email address', type:'email'}, {key:'mobile', label:'Mobile number', type:'tel'}, {key:'country', label:'Country', type:'text'}, {key:'state', label:'State', type:'text'}, {key:'district', label:'District', type:'text'}]; track field.key) { 
+					<label>{{ field.label }}<input [type]="field.type" [formControlName]="$any(field.key)" [class.invalid]="fieldInvalid($any(field.key))" />@if (fieldInvalid($any(field.key))) { <small class="error-text">{{ field.key === 'email' ? 'Enter a valid email address.' : 'This field is required.' }}</small> }</label> }
+				</div>
+					<div class="form-actions"><button class="text-button" type="button" (click)="closeForm()">Cancel</button>
+						<button class="primary-button" type="submit" [disabled]="store.saving()">{{ store.saving() ? 'Saving...' : editingId ? 'Save changes' : 'Add employee' }}</button>
+					</div>
+				</form>
+			</section>
+		</div> 
+	}
